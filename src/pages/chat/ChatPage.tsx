@@ -59,7 +59,8 @@ export function ChatPage() {
         back={compact}
         inert={compact && !chatOpen}
         onToggleSidebar={toggle}
-        className={`transition-transform duration-[350ms] ease-smooth max-wide:absolute max-wide:inset-0 max-wide:z-20 max-wide:shadow-[-8px_0_24px_rgb(0_0_0/0.3)] ${compact && !chatOpen ? "translate-x-full" : ""}`}
+        // Parked 32px past the edge, so its shadow does not show on the list.
+        className={`transition-transform duration-[350ms] ease-smooth max-wide:absolute max-wide:inset-0 max-wide:z-20 max-wide:shadow-[-8px_0_24px_rgb(0_0_0/0.3)] ${compact && !chatOpen ? "translate-x-[calc(100%+32px)]" : ""}`}
       />
     </div>
   );
