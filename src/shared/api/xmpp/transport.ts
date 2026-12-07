@@ -120,7 +120,8 @@ async function negotiate(jid: Jid, password: string) {
   const url = new URL(xmppWebSocketUrl(jid.domain));
   // As in the old client, the password never travels unencrypted, except to
   // this machine (development servers).
-  if (url.protocol !== "wss:" && !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) {
+  // 10.0.2.2 is this machine as the Android emulator sees it.
+  if (url.protocol !== "wss:" && !["localhost", "127.0.0.1", "[::1]", "10.0.2.2"].includes(url.hostname)) {
     throw new Error(`${url} is not encrypted (wss://); refusing to send the password`);
   }
   const ws = new WebSocket(url, "xmpp");

@@ -1,0 +1,6 @@
+{
+  "build": {
+    "beforeDevCommand": "npm run dev:android",
+    "beforeBuildCommand": "npm run build:android"
+  }
+}
