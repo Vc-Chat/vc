@@ -39,6 +39,31 @@ email. To talk to someone, find them by username in the sidebar search (🔍 or
 +) and press Enter. The account menu (your avatar, bottom of the rail) logs
 out.
 
+### Android
+
+The same app builds for Android (Tauri 2 mobile; the Gradle project is in
+`src-tauri/gen/android`). It needs a JDK 17 or 21 (Gradle doesn't take newer
+ones), the Android SDK with an NDK, and Rust's Android targets:
+
+```sh
+export JAVA_HOME=~/.local/share/jdk-21 ANDROID_HOME=~/Android/Sdk
+export NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865
+rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
+
+npm run tauri android dev                          # emulator or phone, with hot reload
+npm run tauri android build -- --debug --apk       # installable APK
+```
+
+The APK lands in `src-tauri/gen/android/app/build/outputs/apk/`. Android
+builds read `.env.android`, which points at `10.0.2.2`, the computer running
+the emulator; for a phone, put your computer's address in
+`.env.android.local`. Debug builds may use `http`/`ws` (handy against a local
+vc-api and ejabberd); release builds need `https`/`wss`, and so does the
+refresh cookie (`Secure`), so a release build only keeps you signed in against
+a server with TLS. In the app, calls to vc-api go through Rust
+(`tauri-plugin-http`), so its CORS, which only allows the dev origin, doesn't
+apply; the URLs it may reach are listed in `src-tauri/capabilities/default.json`.
+
 ### How it talks to vc-api
 
 - **Login** (`POST /auth/login`) returns an access token, kept in memory only,

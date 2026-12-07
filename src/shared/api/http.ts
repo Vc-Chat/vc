@@ -8,7 +8,14 @@
  * treats a reused one as stolen (it revokes the whole session), so two
  * refreshes must never race.
  */
+import { isTauri } from "@tauri-apps/api/core";
+
 import { apiUrl } from "../config/index.ts";
+
+/** In the native app (Android, packaged desktop) calls go through Rust
+ * (tauri-plugin-http): its origin, http://tauri.localhost or tauri://localhost,
+ * is one vc-api's CORS doesn't allow. The browser (dev, tests) uses fetch. */
+const httpFetch: typeof fetch = isTauri() ? (await import("@tauri-apps/plugin-http")).fetch : (...args) => fetch(...args);
 
 export class ApiError extends Error {
   readonly status: number;
@@ -50,7 +57,7 @@ export function decodeJwt<T>(jwt: string): T {
 async function send<T>(path: string, init: RequestInit): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(apiUrl + path, init);
+    response = await httpFetch(apiUrl + path, init);
   } catch {
     throw new ApiError(0, `Can't reach the server at ${apiUrl}.`);
   }

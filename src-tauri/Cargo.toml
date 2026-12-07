@@ -17,6 +17,15 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = [] }
+# API calls from Rust in native builds (Android, packaged desktop): outside the
+# webview's CORS, which only allows vc-api's dev origin. "cookies" keeps the
+# refresh-token cookie between calls.
+tauri-plugin-http = { version = "2", features = ["cookies"] }
+
+# Debug builds without the dependencies' debug info: it made the Android
+# debug APK ~320 MB (~160 MB per architecture). Our own crate keeps it.
+[profile.dev.package."*"]
+debug = false
 
 # https://tauri.app/concept/size/#cargo-configuration
 [profile.release]

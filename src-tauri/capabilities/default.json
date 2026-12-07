@@ -1,12 +1,31 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Main window: the screens draw their own title bar (drag regions, minimize and close buttons)",
-  "windows": ["main"],
+  "description": "Main window: its own title bar (drag regions, minimize and close) and vc-api calls through Rust (http)",
+  "windows": [
+    "main"
+  ],
   "permissions": [
     "core:default",
     "core:window:allow-start-dragging",
     "core:window:allow-minimize",
-    "core:window:allow-close"
+    "core:window:allow-close",
+    {
+      "identifier": "http:default",
+      "allow": [
+        {
+          "url": "https://*/*"
+        },
+        {
+          "url": "http://localhost:*/*"
+        },
+        {
+          "url": "http://127.0.0.1:*/*"
+        },
+        {
+          "url": "http://10.0.2.2:*/*"
+        }
+      ]
+    }
   ]
 }

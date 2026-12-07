@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:android": "vite --mode android",
     "build": "tsc && vite build",
+    "build:android": "tsc && vite build --mode android",
     "preview": "vite preview",
     "tauri": "tauri",
     "test": "node --test 'src/**/*.test.ts'"
@@ -14,6 +16,7 @@
     "@fontsource/m-plus-rounded-1c": "^5.3.1",
     "@fontsource/mochiy-pop-one": "^5.3.1",
     "@tauri-apps/api": "^2",
+    "@tauri-apps/plugin-http": "~2.9.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },
