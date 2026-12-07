@@ -1,2 +1,2 @@
-export { JidSearch } from "./JidSearch";
 export { openSearch } from "./model";
+export { UserSearch } from "./UserSearch";

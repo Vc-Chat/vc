@@ -7,7 +7,6 @@ import pinnedIcon from "@/shared/assets/icons/pinned.svg";
 import searchIcon from "@/shared/assets/icons/search.svg";
 import sidebarIcon from "@/shared/assets/icons/sidebar.svg";
 import videoIcon from "@/shared/assets/icons/video.svg";
-import { localPart } from "@/shared/lib/jid";
 import { Avatar, IconButton, WindowControls } from "@/shared/ui";
 
 /** Icons the app has no feature for yet stay in place, so the layout matches
@@ -36,7 +35,6 @@ type Props = {
  * conversation on screen, and the composer. */
 export function ChatPanel({ back, onToggleSidebar, inert, className = "" }: Props) {
   const conversation = conversationStore.use((s) => (s.current ? s.byJid[s.current] : null));
-  const name = conversation && localPart(conversation.jid);
   return (
     <main inert={inert} className={`flex min-w-0 flex-1 flex-col bg-base ${className}`}>
       <header
@@ -50,9 +48,9 @@ export function ChatPanel({ back, onToggleSidebar, inert, className = "" }: Prop
           className={headerButton}
         />
         {conversation && (
-          <span key={conversation.jid} data-tauri-drag-region title={conversation.jid} className="flex min-w-0 animate-fade-up items-center gap-2 [animation-duration:250ms]">
-            <Avatar name={name!} small />
-            <span className="truncate font-bold">{name}</span>
+          <span key={conversation.jid} data-tauri-drag-region title={conversation.name} className="flex min-w-0 animate-fade-up items-center gap-2 [animation-duration:250ms]">
+            <Avatar name={conversation.name} small />
+            <span className="truncate font-bold">{conversation.name}</span>
           </span>
         )}
         <span data-tauri-drag-region className="flex flex-1 justify-end gap-1.5 max-wide:gap-0.5">
@@ -64,7 +62,7 @@ export function ChatPanel({ back, onToggleSidebar, inert, className = "" }: Prop
         <WindowControls className="ml-1" />
       </header>
       {conversation ? (
-        <MessageList key={conversation.jid} messages={conversation.messages} />
+        <MessageList key={conversation.jid} messages={conversation.messages} group={conversation.others.length > 1} />
       ) : (
         <p className="flex flex-1 animate-fade-up items-center justify-center px-6 text-center font-display text-base text-secondary">
           Pick a conversation or start a new one with the + button.

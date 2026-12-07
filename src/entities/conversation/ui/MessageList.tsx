@@ -19,7 +19,7 @@ const bubble = {
  * ponytail: no tighter spacing for consecutive bubbles from the same side;
  * add it if long conversations feel too loose.
  */
-export function MessageList({ messages }: { messages: Message[] }) {
+export function MessageList({ messages, group = false }: { messages: Message[]; group?: boolean }) {
   const scroller = useRef<HTMLDivElement>(null);
   // Only messages that arrive while the list is on screen animate; opening a
   // conversation shows its history still.
@@ -49,6 +49,9 @@ export function MessageList({ messages }: { messages: Message[] }) {
                 >
                   {day(message.at)}
                 </div>
+              )}
+              {group && message.kind === "theirs" && message.from !== messages[i - 1]?.from && (
+                <span className="mt-2 ml-3.5 text-[12px] font-bold text-muted">{message.from}</span>
               )}
               {message.kind === "system" ? (
                 <p className={`my-0.5 text-center text-muted italic ${fresh ? "animate-fade-up" : ""}`}>{message.text}</p>
