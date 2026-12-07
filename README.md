@@ -73,6 +73,11 @@ The window has no title bar (`decorations: false`): the tab bar, the chat
 header and the login page move it (`data-tauri-drag-region`) and carry the
 window controls, which only show in the desktop app.
 
+On phones (under 720px) the panes take turns: the rail and the conversation
+list fill the screen, and an open conversation slides in over them. Its
+header arrow, Android's back gesture and the browser's back button return to
+the list.
+
 ## Not yet
 
 Icons without a feature stay in place, so the layout matches the design, and

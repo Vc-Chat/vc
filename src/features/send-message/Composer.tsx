@@ -5,6 +5,7 @@ import { transport } from "@/shared/api/xmpp";
 import addIcon from "@/shared/assets/icons/add.svg";
 import smileIcon from "@/shared/assets/icons/smile.svg";
 import { localPart } from "@/shared/lib/jid";
+import { useCompact } from "@/shared/lib/media";
 import { Icon, IconButton } from "@/shared/ui";
 
 // ponytail: a short emoji palette instead of GTK's full emoji chooser; the
@@ -18,9 +19,13 @@ export function Composer() {
   const [text, setText] = useState("");
   const [picking, setPicking] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const compact = useCompact();
 
-  // Ready to type as soon as a conversation opens.
-  useEffect(() => input.current?.focus(), [current]);
+  // Ready to type as soon as a conversation opens; not on phones, where
+  // focus would throw the keyboard over the conversation.
+  useEffect(() => {
+    if (!compact) input.current?.focus();
+  }, [current, compact]);
 
   const send = (event: FormEvent) => {
     event.preventDefault();
@@ -44,7 +49,7 @@ export function Composer() {
         aria-disabled={!current}
         className="entry relative flex min-h-11 items-center gap-1 px-1.5 transition-opacity [--icon-size:24px] aria-disabled:opacity-60"
       >
-        <span title="Attachments are not supported yet" className="flex size-8 shrink-0 items-center justify-center text-icon">
+        <span title="Attachments are not supported yet" className="flex size-8 shrink-0 items-center justify-center text-icon max-wide:size-10">
           <Icon src={addIcon} />
         </span>
         <input
@@ -62,7 +67,7 @@ export function Composer() {
           disabled={!current}
           aria-expanded={picking}
           onClick={() => setPicking(!picking)}
-          className="size-8"
+          className="size-8 max-wide:size-10"
         />
         {picking && (
           <div

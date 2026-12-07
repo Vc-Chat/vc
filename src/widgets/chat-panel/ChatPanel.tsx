@@ -1,5 +1,6 @@
 import { conversationStore, MessageList } from "@/entities/conversation";
 import { Composer } from "@/features/send-message";
+import backIcon from "@/shared/assets/icons/back.svg";
 import callIcon from "@/shared/assets/icons/call.svg";
 import mutedIcon from "@/shared/assets/icons/muted.svg";
 import pinnedIcon from "@/shared/assets/icons/pinned.svg";
@@ -22,18 +23,32 @@ const ACTIONS = [
 /** 30px header buttons, 36px on phones where fingers need the room. */
 const headerButton = "size-[30px] max-wide:size-9";
 
+type Props = {
+  /** Phones: the first header button goes back to the list instead of
+   * showing or hiding the sidebar. */
+  back: boolean;
+  onToggleSidebar: () => void;
+  inert?: boolean;
+  className?: string;
+};
+
 /** Header (moves the window and carries its controls), the messages of the
  * conversation on screen, and the composer. */
-export function ChatPanel({ onToggleSidebar }: { onToggleSidebar: () => void }) {
+export function ChatPanel({ back, onToggleSidebar, inert, className = "" }: Props) {
   const conversation = conversationStore.use((s) => (s.current ? s.byJid[s.current] : null));
   const name = conversation && localPart(conversation.jid);
   return (
-    <main className="flex min-w-0 flex-1 flex-col bg-base">
+    <main inert={inert} className={`flex min-w-0 flex-1 flex-col bg-base ${className}`}>
       <header
         data-tauri-drag-region
         className="flex h-[calc(46px+var(--safe-top))] shrink-0 items-center gap-2 bg-rail px-3 pt-[var(--safe-top)] [--icon-size:20px]"
       >
-        <IconButton icon={sidebarIcon} title="Show or hide the conversations" onClick={onToggleSidebar} className={headerButton} />
+        <IconButton
+          icon={back ? backIcon : sidebarIcon}
+          title={back ? "Back to conversations" : "Show or hide the conversations"}
+          onClick={onToggleSidebar}
+          className={headerButton}
+        />
         {conversation && (
           <span key={conversation.jid} data-tauri-drag-region title={conversation.jid} className="flex min-w-0 animate-fade-up items-center gap-2 [animation-duration:250ms]">
             <Avatar name={name!} small />
