@@ -84,3 +84,5 @@ export function WindowControls({ className = "" }: { className?: string }) {
     </div>
   );
 }
+
+export { Dialog } from "./Dialog";
