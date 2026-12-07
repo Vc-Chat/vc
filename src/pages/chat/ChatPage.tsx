@@ -21,9 +21,9 @@ import { Sidebar } from "@/widgets/sidebar";
 export function ChatPage() {
   const [sidebar, setSidebar] = useState(true);
   return (
-    <div className="page" style={{ display: "flex" }}>
+    <div className="flex h-full animate-page-in overflow-hidden">
       <Rail />
-      <Sidebar visible={sidebar} />
+      <Sidebar collapsed={!sidebar} />
       <ChatPanel onToggleSidebar={() => setSidebar(!sidebar)} />
     </div>
   );

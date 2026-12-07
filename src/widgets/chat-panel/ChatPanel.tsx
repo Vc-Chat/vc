@@ -9,8 +9,6 @@ import videoIcon from "@/shared/assets/icons/video.svg";
 import { localPart } from "@/shared/lib/jid";
 import { Avatar, IconButton, WindowControls } from "@/shared/ui";
 
-import "./ChatPanel.css";
-
 /** Icons the app has no feature for yet stay in place, so the layout matches
  * the design; their tooltips say so. */
 const ACTIONS = [
@@ -21,33 +19,41 @@ const ACTIONS = [
   [searchIcon, "Message search is not supported yet"],
 ];
 
+/** 30px header buttons, 36px on phones where fingers need the room. */
+const headerButton = "size-[30px] max-wide:size-9";
+
 /** Header (moves the window and carries its controls), the messages of the
  * conversation on screen, and the composer. */
 export function ChatPanel({ onToggleSidebar }: { onToggleSidebar: () => void }) {
   const conversation = conversationStore.use((s) => (s.current ? s.byJid[s.current] : null));
   const name = conversation && localPart(conversation.jid);
   return (
-    <main className="chat-panel">
-      <header className="chat-header" data-tauri-drag-region>
-        <IconButton icon={sidebarIcon} title="Show or hide the conversations" onClick={onToggleSidebar} />
+    <main className="flex min-w-0 flex-1 flex-col bg-base">
+      <header
+        data-tauri-drag-region
+        className="flex h-[calc(46px+var(--safe-top))] shrink-0 items-center gap-2 bg-rail px-3 pt-[var(--safe-top)] [--icon-size:20px]"
+      >
+        <IconButton icon={sidebarIcon} title="Show or hide the conversations" onClick={onToggleSidebar} className={headerButton} />
         {conversation && (
-          <span className="peer" title={conversation.jid} data-tauri-drag-region>
-            <Avatar name={name!} />
-            <span className="chat-title">{name}</span>
+          <span key={conversation.jid} data-tauri-drag-region title={conversation.jid} className="flex min-w-0 animate-fade-up items-center gap-2 [animation-duration:250ms]">
+            <Avatar name={name!} small />
+            <span className="truncate font-semibold">{name}</span>
           </span>
         )}
-        <span className="actions" data-tauri-drag-region>
+        <span data-tauri-drag-region className="flex flex-1 justify-end gap-1.5 max-wide:gap-0.5">
           {ACTIONS.map(([icon, title]) => (
-            <IconButton key={icon} icon={icon} title={title} />
+            <IconButton key={icon} icon={icon} title={title} className={headerButton} />
           ))}
-          <IconButton className="flipped" icon={sidebarIcon} title="The profile panel is not supported yet" />
+          <IconButton icon={sidebarIcon} title="The profile panel is not supported yet" className={`${headerButton} [&>span]:-scale-x-100`} />
         </span>
-        <WindowControls />
+        <WindowControls className="ml-1" />
       </header>
       {conversation ? (
         <MessageList key={conversation.jid} messages={conversation.messages} />
       ) : (
-        <p className="empty">Pick a conversation or start a new one with the + button.</p>
+        <p className="flex flex-1 animate-fade-up items-center justify-center px-6 text-center font-semibold text-secondary">
+          Pick a conversation or start a new one with the + button.
+        </p>
       )}
       <Composer />
     </main>

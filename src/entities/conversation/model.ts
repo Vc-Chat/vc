@@ -40,6 +40,11 @@ export function openConversation(jid: string) {
   conversationStore.set((s) => ({ ...upsert(s, jid, (c) => ({ ...c, unread: false })), current: jid }));
 }
 
+/** Back to the list on phones, where the list and the chat take turns. */
+export function closeConversation() {
+  conversationStore.set({ current: null });
+}
+
 /** Shows a message we sent. */
 export function addOwnMessage(jid: string, text: string) {
   conversationStore.set((s) => upsert(s, jid, (c) => ({ ...c, messages: [...c.messages, message("mine", text)] })));

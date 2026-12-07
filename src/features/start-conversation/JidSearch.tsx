@@ -6,10 +6,10 @@ import { bareJid, parseJid } from "@/shared/lib/jid";
 import { Icon } from "@/shared/ui";
 
 import { searchStore } from "./model";
-import "./JidSearch.css";
 
 /** Type a contact's JID and press Enter to open (or start) the DM. Escape
- * clears and hides it. */
+ * clears and hides it. It slides open like GTK's Revealer: the grid row grows
+ * from 0 to its content. */
 export function JidSearch() {
   const open = searchStore.use((s) => s.open);
   const focusRequests = searchStore.use((s) => s.focusRequests);
@@ -23,6 +23,7 @@ export function JidSearch() {
 
   const close = () => {
     setText("");
+    setInvalid(false);
     searchStore.set({ open: false });
   };
 
@@ -30,25 +31,32 @@ export function JidSearch() {
     if (event.key === "Escape") return close();
     if (event.key !== "Enter") return;
     const jid = parseJid(text.trim());
-    setInvalid(!jid?.local);
-    if (jid?.local) {
-      openConversation(bareJid(jid));
-      close();
-    }
+    if (!jid?.local) return setInvalid(true);
+    openConversation(bareJid(jid));
+    close();
   };
 
   return (
-    <div className={`search-reveal${open ? " open" : ""}`} inert={!open}>
-      <div>
-        <label className={`entry search${invalid ? " error" : ""}`} title="Type a JID (user@domain) and press Enter">
-          <Icon src={searchIcon} />
+    <div
+      inert={!open}
+      className={`grid transition-[grid-template-rows,opacity] duration-300 ease-smooth ${open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
+    >
+      <div className="overflow-hidden">
+        <label title="Type a JID (user@domain) and press Enter" className="entry mx-3 mb-2 flex min-h-9 items-center gap-2 px-3">
+          <Icon src={searchIcon} className="text-icon" />
           <input
             ref={input}
             type="search"
             placeholder="Type a JID (user@domain)"
             value={text}
+            aria-invalid={invalid}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={onKeyDown}
+            autoCapitalize="none"
+            spellCheck={false}
+            inputMode="email"
+            enterKeyHint="go"
+            className="flex-1"
           />
         </label>
       </div>

@@ -1,7 +1,8 @@
 # vc
 
 A Discord-like desktop chat client for **XMPP**, built with
-[Tauri 2](https://v2.tauri.app) + React + TypeScript. It connects to an
+[Tauri 2](https://v2.tauri.app) + React + TypeScript, styled with
+[Tailwind CSS](https://tailwindcss.com) v4. It connects to an
 existing XMPP server over WebSocket (RFC 7395).
 
 The layout follows the "Messages" view of the
@@ -9,7 +10,8 @@ The layout follows the "Messages" view of the
 community file in Figma: server rail, direct messages, iMessage-style
 bubbles and a light/dark theme (☀/☾ button at the bottom of the rail).
 Accent color `#F5789A`; background `#2B2D31` (dark) and `#FFFFFF` (light).
-Text uses Open Sans when it is installed.
+Text uses Open Sans when it is installed. The project logo
+(`src-tauri/icons/vc.png`) heads the login screen.
 
 ## Running
 
@@ -57,6 +59,10 @@ src/
 src-tauri/      Tauri shell (window, permissions)
 ```
 
+Styles are Tailwind utilities in the components. `src/app/styles.css` holds
+the theme tokens (`bg-base`, `text-fg/60`, `bg-accent`…), which follow
+`<html data-theme>`, plus the motion tokens and the reduced-motion rule.
+
 The transport (`shared/api/xmpp`) owns the WebSocket and turns stanzas into
 typed events (`connected`, `message`, `undelivered`, `closed`). Entities
 subscribe to them and update their stores; features send through the
@@ -65,7 +71,7 @@ second transport next to it.
 
 The window has no title bar (`decorations: false`): the tab bar, the chat
 header and the login page move it (`data-tauri-drag-region`) and carry the
-window controls.
+window controls, which only show in the desktop app.
 
 ## Not yet
 
