@@ -1,5 +1,5 @@
 import { ConversationRow, conversationStore, openConversation } from "@/entities/conversation";
-import { JidSearch, openSearch } from "@/features/start-conversation";
+import { openSearch, UserSearch } from "@/features/start-conversation";
 import plusIcon from "@/shared/assets/icons/plus.svg";
 import searchIcon from "@/shared/assets/icons/search.svg";
 import sortIcon from "@/shared/assets/icons/sort.svg";
@@ -12,7 +12,7 @@ import { Icon, IconButton } from "@/shared/ui";
  * ponytail: "Friends" is only drawn; it needs a roster (contact list).
  */
 export function Sidebar({ collapsed = false }: { collapsed?: boolean }) {
-  const { order, byJid, current } = conversationStore.use((s) => s);
+  const { order, byJid, current, error } = conversationStore.use((s) => s);
   return (
     <aside
       inert={collapsed}
@@ -41,12 +41,13 @@ export function Sidebar({ collapsed = false }: { collapsed?: boolean }) {
         <IconButton variant="round" icon={searchIcon} title="Find a conversation" onClick={openSearch} className="size-[38px] [--icon-size:24px]" />
         <IconButton variant="round" icon={plusIcon} title="Start a conversation" onClick={openSearch} className="size-[38px] [--icon-size:24px]" />
       </div>
-      <JidSearch />
+      <UserSearch />
       <div className="flex-1 overflow-y-auto px-3 pb-[calc(8px+var(--safe-bottom))]">
+        {error && <p className="px-3 py-2 text-[13px] text-danger">{error}</p>}
         {order.map((jid) => (
           <ConversationRow
             key={jid}
-            jid={jid}
+            name={byJid[jid].name}
             selected={jid === current}
             unread={byJid[jid].unread}
             onSelect={() => openConversation(jid)}

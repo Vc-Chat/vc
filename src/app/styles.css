@@ -208,7 +208,8 @@
     box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / 0.12);
   }
 
-  &:has([aria-invalid="true"]) {
+  &:has([aria-invalid="true"]),
+  &[aria-invalid="true"] {
     border-color: var(--color-danger);
     box-shadow: 0 0 0 3px rgb(242 63 67 / 0.15);
   }

@@ -4,7 +4,6 @@ import { addOwnMessage, conversationStore } from "@/entities/conversation";
 import { transport } from "@/shared/api/xmpp";
 import addIcon from "@/shared/assets/icons/add.svg";
 import smileIcon from "@/shared/assets/icons/smile.svg";
-import { localPart } from "@/shared/lib/jid";
 import { useCompact } from "@/shared/lib/media";
 import { Icon, IconButton } from "@/shared/ui";
 
@@ -16,6 +15,7 @@ const EMOJI = "😀 😂 😊 😍 😘 😎 🤔 😅 😭 😡 👍 👎 👏 
  * icons sit in matching 32px slots, so the pill is symmetric. */
 export function Composer() {
   const current = conversationStore.use((s) => s.current);
+  const name = conversationStore.use((s) => (s.current ? s.byJid[s.current]?.name : null));
   const [text, setText] = useState("");
   const [picking, setPicking] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -31,7 +31,8 @@ export function Composer() {
     event.preventDefault();
     const body = text.trim();
     // A send failure means the connection is gone; a `closed` event follows.
-    if (current && body && transport.sendMessage(current, body)) addOwnMessage(current, body);
+    const id = current && body ? transport.sendMessage(current, body) : null;
+    if (id) addOwnMessage(current!, body, id);
     setText("");
   };
 
@@ -56,7 +57,7 @@ export function Composer() {
           ref={input}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={current ? `Message @${localPart(current)}` : "Pick a conversation"}
+          placeholder={current ? `Message @${name}` : "Pick a conversation"}
           disabled={!current}
           enterKeyHint="send"
           className="flex-1"

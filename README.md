@@ -2,8 +2,9 @@
 
 A Discord-like desktop chat client for **XMPP**, built with
 [Tauri 2](https://v2.tauri.app) + React + TypeScript, styled with
-[Tailwind CSS](https://tailwindcss.com) v4. It connects to an
-existing XMPP server over WebSocket (RFC 7395).
+[Tailwind CSS](https://tailwindcss.com) v4. Accounts and
+conversations come from [vc-api](https://github.com/Vc-Chat/vc-api); messages
+travel over XMPP (ejabberd) on a WebSocket (RFC 7395).
 
 The layout follows the "Messages" view of the
 [Discord Redesign](https://www.figma.com/design/PwWk4KQNnk1sdJD833rNSS/Discord-Redesign--Community-)
@@ -22,19 +23,41 @@ Install [Tauri's prerequisites](https://v2.tauri.app/start/prerequisites/)
 (Debian/Ubuntu: `sudo apt install libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev`), then:
 
 ```sh
-cp .env.example .env.local    # point VITE_XMPP_WS_URL to your server
+cp .env.example .env.local    # vc-api and ejabberd addresses
 npm install
-npm run tauri dev
+npm run tauri dev             # dev server on http://localhost:5173
 ```
 
-`VITE_XMPP_WS_URL` is the server's XMPP WebSocket endpoint (Prosody:
-`/xmpp-websocket` with `mod_websocket`; ejabberd: `/ws`). Without it, the app
-uses `wss://<JID domain>/xmpp-websocket`. The password only goes over `wss://`,
-except to `localhost`.
+It needs vc-api (`docker compose up -d` in `~/vc-api`, on
+`http://localhost:8082`) and its ejabberd (WebSocket on
+`ws://localhost:5280/ws`); see `.env.example`. The dev server runs on port
+5173 because that is the origin vc-api allows (CORS) and shares its refresh
+cookie with.
 
-On the login screen, use for example `alice@localhost`. To open a
-conversation, type the contact's JID in the sidebar search (🔍 or +) and press
-Enter.
+Create an account from the login screen ("Register"), then log in with your
+email. To talk to someone, find them by username in the sidebar search (🔍 or
++) and press Enter. The account menu (your avatar, bottom of the rail) logs
+out.
+
+### How it talks to vc-api
+
+- **Login** (`POST /auth/login`) returns an access token, kept in memory only,
+  and a refresh token in an HttpOnly cookie. The access token is also the XMPP
+  password of the JID in its `jid` claim, so the app logs in to ejabberd with
+  it right away.
+- **Startup** tries `POST /auth/refresh` once: a live cookie logs straight in.
+  A 401 on any call refreshes once and retries. Refreshes never overlap,
+  because vc-api rotates refresh tokens and revokes the session when one is
+  reused.
+- **Conversations** (`GET /conversations`) are XMPP rooms: the app joins each
+  one under the username and gets its recent history. Names come from
+  `GET /users/{id}`.
+- **New conversation**: `GET /users?username=` finds the person,
+  `POST /conversations` creates the room, and an XMPP invitation through the
+  room tells their app at once.
+
+All the calls live in `src/shared/api` (`http.ts`: tokens, refresh, errors;
+`vc/`: one typed function per route).
 
 ```sh
 npm test               # unit tests (Node's test runner)
@@ -86,6 +109,8 @@ the list.
 Icons without a feature stay in place, so the layout matches the design, and
 their tooltips say so: calls, video, notification settings, pins, message
 search, profile panel, servers (group chat, XEP-0045), friends (roster),
-attachments. Presence, message history (XEP-0313) and SCRAM authentication
-are not implemented either; deliberate shortcuts are marked `ponytail:` in the
+attachments. Communities (vc-api has them) have no screen yet. Presence,
+paging through older history (XEP-0313) and editing conversations (title,
+participants: the calls exist in `src/shared/api/vc`) are not implemented
+either; deliberate shortcuts are marked `ponytail:` in the
 code.

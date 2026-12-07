@@ -8,6 +8,10 @@
  * Over WebSocket every frame is one complete XML element and TLS comes from
  * wss://, so there is no STARTTLS. Negotiation (RFC 6120 over RFC 7395):
  * <open/> → SASL PLAIN → <open/> again → resource binding → initial presence.
+ * With vc-api, the SASL password is the API's access token.
+ *
+ * Every conversation is a multi-user chat room (XEP-0045) that vc-api
+ * created: we join it under our username and talk in `groupchat` messages.
  */
 import { xmppWebSocketUrl } from "@/shared/config";
 import { createEventBus } from "@/shared/lib/event-bus";
@@ -19,22 +23,35 @@ const NS = {
   sasl: "urn:ietf:params:xml:ns:xmpp-sasl",
   bind: "urn:ietf:params:xml:ns:xmpp-bind",
   client: "jabber:client",
+  muc: "http://jabber.org/protocol/muc",
+  mucUser: "http://jabber.org/protocol/muc#user",
+  delay: "urn:xmpp:delay",
 };
 
 export type TransportEvents = {
   /** Logged in and bound; `jid` is our full JID. */
   connected: { jid: string };
-  /** A chat message from `from` (bare JID). */
-  message: { from: string; body: string };
-  /** The server bounced a message we sent to `to` (bare JID), e.g. because
-   * the contact is offline (`service-unavailable`). */
-  undelivered: { to: string; condition: string };
-  /** The connection failed or ended; `reason` explains why. */
-  closed: { reason: string };
+  /** A message in `room` (bare JID) from the participant `nick`. `mine`: we
+   * sent it (history, or another of our devices). `delayed`: replayed history,
+   * stamped with when it was really sent. */
+  message: { room: string; nick: string; body: string; id: string | null; at: Date; mine: boolean; delayed: boolean };
+  /** The room bounced a message we sent, e.g. `forbidden`. */
+  undelivered: { room: string; condition: string };
+  /** We could not enter the room, e.g. `registration-required` (not a participant). */
+  roomError: { room: string; condition: string };
+  /** Someone added us to a room and told us through it (XEP-0045 §7.8.2). */
+  invited: { room: string };
+  /** The connection failed or ended; `reason` explains why, null when we
+   * ended it ourselves (logout). */
+  closed: { reason: string | null };
 };
 
 const bus = createEventBus<TransportEvents>();
 let socket: WebSocket | null = null;
+/** Our nickname in every room: the username, the local part of our JID. */
+let nick = "";
+/** Set while we close the session ourselves, so it ends without an error. */
+let leaving = false;
 
 export const transport = {
   on: bus.on,
@@ -44,6 +61,7 @@ export const transport = {
     negotiate(jid, password).then(
       ({ ws, next, bound }) => {
         socket = ws;
+        nick = parseJid(bound)?.local ?? "";
         bus.emit("connected", { jid: bound });
         void read(ws, next);
       },
@@ -51,12 +69,37 @@ export const transport = {
     );
   },
 
-  /** Sends a chat message to a bare JID; `false` when there is no session. */
-  sendMessage(to: string, body: string) {
-    if (socket?.readyState !== WebSocket.OPEN) return false;
-    socket.send(xml("message", { xmlns: NS.client, to, type: "chat" }, xml("body", {}, escape(body))));
-    return true;
+  /** Enters a room (bare JID), asking for its recent history. */
+  joinRoom(room: string) {
+    const history = xml("x", { xmlns: NS.muc }, xml("history", { maxstanzas: "50" }));
+    send(xml("presence", { xmlns: NS.client, to: `${room}/${nick}` }, history));
   },
+
+  /** Sends a message to a room; returns its id (the room echoes it back with
+   * the same id), or null when there is no session. */
+  sendMessage(room: string, body: string) {
+    const id = crypto.randomUUID();
+    return send(xml("message", { xmlns: NS.client, to: room, type: "groupchat", id }, xml("body", {}, escape(body)))) ? id : null;
+  },
+
+  /** Tells `jid` (bare) about a room they were just made a member of, through
+   * the room itself (a mediated invitation, XEP-0045 §7.8.2). */
+  invite(room: string, jid: string) {
+    send(xml("message", { xmlns: NS.client, to: room }, xml("x", { xmlns: NS.mucUser }, xml("invite", { to: jid }))));
+  },
+
+  /** Ends the session politely (RFC 7395 §3.6); a `closed` event with no reason follows. */
+  disconnect() {
+    leaving = true;
+    if (!send(xml("close", { xmlns: NS.framing }))) leaving = false;
+    socket?.close();
+  },
+};
+
+const send = (stanza: string) => {
+  if (socket?.readyState !== WebSocket.OPEN) return false;
+  socket.send(stanza);
+  return true;
 };
 
 type Next = () => Promise<Element>;
@@ -109,7 +152,7 @@ async function negotiate(jid: Jid, password: string) {
 
 /** Turns stanzas into events until the socket closes. */
 async function read(ws: WebSocket, next: Next) {
-  let reason = "The server closed the connection.";
+  let reason: string | null = "The server closed the connection.";
   try {
     for (let stanza = await next(); !is(stanza, "close", NS.framing); stanza = await next()) {
       receive(stanza);
@@ -120,25 +163,41 @@ async function read(ws: WebSocket, next: Next) {
   }
   ws.close();
   socket = null;
+  if (leaving) reason = null;
+  leaving = false;
   bus.emit("closed", { reason });
 }
 
-/** Maps an incoming stanza to an event. Conversations are keyed by bare JID,
- * so every connection of a contact lands in the same DM.
- * ponytail: presence is ignored; there is no contact list to show it on yet. */
+/** Maps a stanza from a room (`room@conference.domain/nick`) to an event.
+ * ponytail: occupant presence (who is in the room) is ignored; nothing shows it yet. */
 function receive(stanza: Element) {
-  if (!is(stanza, "message", NS.client)) return;
   const from = parseJid(stanza.getAttribute("from") ?? "");
   if (!from) return;
-  const peer = bareJid(from);
-  if (stanza.getAttribute("type") === "error") {
-    // <error type='cancel'><service-unavailable/></error>: the child names the reason.
-    const condition = child(stanza, "error")?.firstElementChild?.localName ?? "error";
-    return bus.emit("undelivered", { to: peer, condition });
+  const room = bareJid(from);
+  const type = stanza.getAttribute("type");
+  // <error type='cancel'><forbidden/></error>: the child names the reason.
+  const condition = () => child(stanza, "error")?.firstElementChild?.localName ?? "error";
+
+  if (is(stanza, "presence", NS.client)) {
+    if (type === "error") bus.emit("roomError", { room, condition: condition() });
+    return;
   }
-  // Messages without <body/> (typing notifications, receipts...) are not shown.
+  if (!is(stanza, "message", NS.client)) return;
+  if (type === "error") return bus.emit("undelivered", { room, condition: condition() });
+  if (stanza.getElementsByTagNameNS(NS.mucUser, "invite").length) return bus.emit("invited", { room });
+  // Messages without <body/> (the room subject, typing notifications...) are not shown.
   const body = child(stanza, "body");
-  if (body) bus.emit("message", { from: peer, body: body.textContent ?? "" });
+  if (type !== "groupchat" || !body) return;
+  const stamp = stanza.getElementsByTagNameNS(NS.delay, "delay")[0]?.getAttribute("stamp");
+  bus.emit("message", {
+    room,
+    nick: from.resource ?? "",
+    body: body.textContent ?? "",
+    id: stanza.getAttribute("id"),
+    at: stamp ? new Date(stamp) : new Date(),
+    mine: from.resource === nick,
+    delayed: Boolean(stamp),
+  });
 }
 
 /** Sends <open/> and returns the server's <stream:features>, which say what

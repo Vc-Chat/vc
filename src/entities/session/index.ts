@@ -1,1 +1,1 @@
-export { sessionStore } from "./model";
+export { sessionStore, type Me } from "./model";
