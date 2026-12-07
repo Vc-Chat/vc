@@ -44,10 +44,16 @@ export async function logIn(email: string, password: string): Promise<Problem | 
 }
 
 /** Creates the account, then logs in with it. */
-export async function register(form: { email: string; name: string; username: string; password: string }) {
+export async function register(form: { name: string; email: string; username: string; password: string }) {
   sessionStore.set({ status: "connecting", error: null });
   try {
-    await authApi.register({ ...form, email: form.email.trim(), name: form.name.trim(), username: form.username.trim() });
+    // Exactly vc-api's RegisterDto: name, username, email, password.
+    await authApi.register({
+      name: form.name.trim(),
+      username: form.username.trim(),
+      email: form.email.trim(),
+      password: form.password,
+    });
   } catch (error) {
     sessionStore.set({ status: "offline" });
     return problemOf(error);

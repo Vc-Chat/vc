@@ -30,6 +30,9 @@ const modes = {
   },
 };
 
+/** The inputs each mode shows; vc-api's field errors for them go under them. */
+const shownFields = { login: ["email", "password"], register: ["email", "name", "username", "password"] };
+
 /** The login card, as on Discord, with a second mode to create an account. */
 export function LoginForm() {
   const status = sessionStore.use((s) => s.status);
@@ -40,7 +43,9 @@ export function LoginForm() {
   const card = useRef<HTMLFormElement>(null);
   const busy = status === "connecting" || status === "restoring";
   const copy = modes[mode];
-  const error = problem?.form ?? (problem ? null : sessionError);
+  // A field error for a field this mode doesn't show still has to be seen.
+  const unshown = Object.entries(problem?.fields ?? {}).find(([name]) => !shownFields[mode].includes(name))?.[1];
+  const error = problem?.form ?? unshown ?? (problem ? null : sessionError);
 
   // A short shake says "no" without moving focus away from the form.
   const shake = () => {
@@ -109,7 +114,7 @@ export function LoginForm() {
       <Field label="Email" step={3} type="email" autoComplete="email" inputMode="email" autoFocus {...field("email")} />
       {mode === "register" && (
         <>
-          <Field label="Display name" step={0} autoComplete="name" {...field("name")} />
+          <Field label="Name" step={0} autoComplete="name" {...field("name")} />
           <Field
             label="Username"
             step={0}
@@ -161,7 +166,7 @@ type FieldProps = InputHTMLAttributes<HTMLInputElement> & { label: string; step:
 function Field({ label, step, error, ...input }: FieldProps) {
   return (
     <label className="flex animate-fade-up flex-col gap-2" style={stagger(step)}>
-      <span className="text-[13px] font-bold text-muted">
+      <span className="text-[13px] font-bold">
         {label} <span className="text-danger">*</span>
       </span>
       <input className="entry min-h-10 px-4" aria-invalid={Boolean(error)} {...input} />
