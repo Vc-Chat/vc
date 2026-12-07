@@ -61,6 +61,18 @@ out.
   `POST /conversations` creates the room, and an XMPP invitation through the
   room tells their app at once.
 
+- **Communities** (`/communities`, `/invites`): the rail lists yours below
+  the divider, and its "+" creates one or joins one with an invite code.
+  A community shows its categories and channels in the sidebar (people with
+  MANAGE_CHANNELS add and delete them there), its members beside the
+  channel (roles, kick, ban with a reason, by permission), and its settings:
+  name and what everyone can do, roles (name, position, permissions),
+  invites (list, revoke) and bans (lift), plus leaving or, for the owner,
+  deleting it. vc-api decides who may do what; the screen only hides what
+  can't work and shows its refusals. Channels are structure only in vc-api
+  for now, and the screen says so. Nothing pushes community changes, so a
+  community is fetched again whenever it is opened.
+
 All the calls live in `src/shared/api` (`http.ts`: tokens, refresh, errors;
 `vc/`: one typed function per route).
 
@@ -113,8 +125,8 @@ the list.
 
 Icons without a feature stay in place, so the layout matches the design, and
 their tooltips say so: calls, video, notification settings, pins, message
-search, profile panel, servers (group chat, XEP-0045), friends (roster),
-attachments. Communities (vc-api has them) have no screen yet. Presence,
+search, profile panel, friends (roster), attachments. Community channels
+have no messages yet: vc-api has no rooms for them. Presence,
 paging through older history (XEP-0313) and editing conversations (title,
 participants: the calls exist in `src/shared/api/vc`) are not implemented
 either; deliberate shortcuts are marked `ponytail:` in the
