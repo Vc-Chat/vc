@@ -45,6 +45,11 @@ out.
   and a refresh token in an HttpOnly cookie. The access token is also the XMPP
   password of the JID in its `jid` claim, so the app logs in to ejabberd with
   it right away.
+- **Identity**: every login and refresh brings an OIDC ID token, checked
+  with WebCrypto before anything else: RS256 signature by a key from
+  `GET /.well-known/jwks.json`, audience `vc-chat`, not expired, and the same
+  issuer, subject and session as the access token. One that fails ends the
+  session. The account menu's email comes from `GET /userinfo`.
 - **Startup** tries `POST /auth/refresh` once: a live cookie logs straight in.
   A 401 on any call refreshes once and retries. Refreshes never overlap,
   because vc-api rotates refresh tokens and revokes the session when one is

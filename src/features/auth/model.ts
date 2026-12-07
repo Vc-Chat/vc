@@ -1,5 +1,5 @@
 import { sessionStore } from "@/entities/session";
-import { ApiError, authApi, claims, getAccessToken } from "@/shared/api";
+import { ApiError, authApi, claims, getAccessToken, verifyIdToken } from "@/shared/api";
 import { transport } from "@/shared/api/xmpp";
 import { parseJid } from "@/shared/lib/jid";
 
@@ -12,6 +12,19 @@ function problemOf(error: unknown): Problem {
   if (!(error instanceof ApiError)) return { form: String(error), fields: {} };
   const fields = Object.fromEntries(Object.entries(error.fields).map(([field, messages]) => [field, messages[0]]));
   return Object.keys(fields).length ? { fields } : { form: error.message, fields: {} };
+}
+
+/** Checks the ID token that came with a login or refresh (shared/api/oidc.ts).
+ * One that doesn't check out ends the session, on the API too, so no refresh
+ * cookie outlives it. */
+async function checkIdentity(idToken: string): Promise<string | null> {
+  try {
+    await verifyIdToken(idToken, claims()!);
+    return null;
+  } catch (error) {
+    await authApi.logout().catch(() => {});
+    return `Couldn't verify your identity token: ${(error as Error).message}.`;
+  }
 }
 
 /** The access token is also the XMPP password of the JID in its `jid` claim;
@@ -33,11 +46,17 @@ export async function logIn(email: string, password: string): Promise<Problem | 
   if (Object.keys(fields).length) return { fields };
 
   sessionStore.set({ status: "connecting", error: null });
+  let idToken: string;
   try {
-    await authApi.login({ email: email.trim(), password });
+    idToken = (await authApi.login({ email: email.trim(), password })).id_token;
   } catch (error) {
     sessionStore.set({ status: "offline" });
     return problemOf(error);
+  }
+  const problem = await checkIdentity(idToken);
+  if (problem) {
+    sessionStore.set({ status: "offline" });
+    return { form: problem, fields: {} };
   }
   connectXmpp();
   return null;
@@ -68,12 +87,15 @@ let restored = false;
 export async function restoreSession() {
   if (restored) return;
   restored = true;
+  let idToken: string;
   try {
-    await authApi.refresh();
+    idToken = (await authApi.refresh()).id_token;
   } catch {
     sessionStore.set({ status: "offline" }); // no session: the login form, without an error
     return;
   }
+  const problem = await checkIdentity(idToken);
+  if (problem) return sessionStore.set({ status: "offline", error: problem });
   connectXmpp();
 }
 

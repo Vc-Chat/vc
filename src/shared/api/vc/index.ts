@@ -6,6 +6,9 @@ import { auth, refresh, request, setTokens, type Tokens } from "../http.ts";
 
 export type PublicUser = { id: string; name: string; username: string };
 
+/** GET /userinfo (OIDC Core §5.3): the signed-in user's identity claims. */
+export type UserInfo = { sub: string; preferred_username: string; email: string; email_verified: boolean };
+
 export type Role = "OWNER" | "MEMBER";
 export type ConversationSettings = { historyEnabled: boolean; membersCanEditInfo: boolean };
 /** A conversation is an XMPP room (`jid`) only its participants can enter. */
@@ -31,6 +34,7 @@ export const authApi = {
     }),
   refresh,
   logout: () => auth<void>("/auth/logout").finally(() => setTokens(null)),
+  userinfo: () => request<UserInfo>("GET", "/userinfo"),
 };
 
 // Names don't change during a session, so each profile is fetched once.
