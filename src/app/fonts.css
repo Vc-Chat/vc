@@ -1,0 +1,52 @@
+/* Self-hosted fonts (offline in the app, no requests to Google), woff2
+ * only: every webview Tauri runs on reads it.
+ *
+ * M PLUS Rounded 1c: a "maru gothic", the rounded Japanese sans of anime
+ * subtitles and UI; body and controls. Latin in the three weights the app
+ * uses; Japanese in one (the browser thickens it), since each weight of it
+ * is ~900 KB.
+ * Mochiy Pop One: chunky, round-ended letters, like the logo's; display only.
+ * Generated from @fontsource's CSS, minus the woff fallbacks. */
+
+
+@font-face {
+  font-family: "M PLUS Rounded 1c";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("@fontsource/m-plus-rounded-1c/files/m-plus-rounded-1c-latin-500-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "M PLUS Rounded 1c";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("@fontsource/m-plus-rounded-1c/files/m-plus-rounded-1c-latin-700-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "M PLUS Rounded 1c";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("@fontsource/m-plus-rounded-1c/files/m-plus-rounded-1c-latin-800-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "M PLUS Rounded 1c";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("@fontsource/m-plus-rounded-1c/files/m-plus-rounded-1c-japanese-400-normal.woff2") format("woff2");
+  /* Kana, kanji and full-width forms only, so Latin text never loads it. */
+  unicode-range: U+3000-30FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
+}
+
+@font-face {
+  font-family: "Mochiy Pop One";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("@fontsource/mochiy-pop-one/files/mochiy-pop-one-latin-400-normal.woff2") format("woff2");
+}
