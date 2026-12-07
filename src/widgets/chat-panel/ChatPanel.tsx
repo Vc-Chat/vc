@@ -52,7 +52,7 @@ export function ChatPanel({ back, onToggleSidebar, inert, className = "" }: Prop
         {conversation && (
           <span key={conversation.jid} data-tauri-drag-region title={conversation.jid} className="flex min-w-0 animate-fade-up items-center gap-2 [animation-duration:250ms]">
             <Avatar name={name!} small />
-            <span className="truncate font-semibold">{name}</span>
+            <span className="truncate font-bold">{name}</span>
           </span>
         )}
         <span data-tauri-drag-region className="flex flex-1 justify-end gap-1.5 max-wide:gap-0.5">
@@ -66,7 +66,7 @@ export function ChatPanel({ back, onToggleSidebar, inert, className = "" }: Prop
       {conversation ? (
         <MessageList key={conversation.jid} messages={conversation.messages} />
       ) : (
-        <p className="flex flex-1 animate-fade-up items-center justify-center px-6 text-center font-semibold text-secondary">
+        <p className="flex flex-1 animate-fade-up items-center justify-center px-6 text-center font-display text-base text-secondary">
           Pick a conversation or start a new one with the + button.
         </p>
       )}

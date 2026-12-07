@@ -54,8 +54,16 @@ export function LoginForm() {
           className="mb-2 size-20 animate-pop rounded-[22px] shadow-lg shadow-black/25 transition-transform duration-300 ease-spring hover:scale-105 hover:-rotate-3"
           style={{ animationDelay: "80ms" }}
         />
-        <h1 className="animate-fade-up text-2xl font-semibold" style={stagger(1)}>
-          Welcome back!
+        {/* おかえりなさい ("welcome home") rides above the title as ruby, the
+            way furigana gloss Japanese text. */}
+        <h1
+          className="animate-fade-up font-display text-[28px] leading-tight [text-shadow:0_3px_0_rgb(var(--accent-rgb)/0.85)]"
+          style={stagger(1)}
+        >
+          <ruby>
+            Welcome back!
+            <rt className="pb-1 font-sans text-[11px] font-bold tracking-[0.35em] text-accent [text-shadow:none]">おかえりなさい</rt>
+          </ruby>
         </h1>
         <p className="animate-fade-up text-muted" style={stagger(2)}>
           We're so excited to see you again!
@@ -107,7 +115,7 @@ export function LoginForm() {
 function Field({ label, step, children }: { label: string; step: number; children: ReactNode }) {
   return (
     <label className="flex animate-fade-up flex-col gap-2" style={stagger(step)}>
-      <span className="text-[13px] font-semibold text-muted">
+      <span className="text-[13px] font-bold text-muted">
         {label} <span className="text-danger">*</span>
       </span>
       {children}

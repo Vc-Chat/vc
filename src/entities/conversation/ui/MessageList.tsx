@@ -45,7 +45,7 @@ export function MessageList({ messages }: { messages: Message[] }) {
             <Fragment key={message.id}>
               {day(message.at) !== (i > 0 && day(messages[i - 1].at)) && (
                 <div
-                  className={`my-3 self-center rounded-full bg-fg/8 px-2.5 py-0.5 text-[11px] font-semibold text-fg/70 ${fresh ? "animate-fade-up" : ""}`}
+                  className={`my-3 self-center rounded-full bg-fg/8 px-2.5 py-0.5 text-[11px] font-bold text-fg/70 ${fresh ? "animate-fade-up" : ""}`}
                 >
                   {day(message.at)}
                 </div>

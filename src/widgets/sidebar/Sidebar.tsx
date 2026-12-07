@@ -23,17 +23,17 @@ export function Sidebar({ collapsed = false }: { collapsed?: boolean }) {
         data-tauri-drag-region
         className="relative z-[1] grid h-[calc(46px+var(--safe-top))] shrink-0 grid-cols-2 gap-2 bg-base px-3 pt-[calc(6px+var(--safe-top))] pb-1.5 shadow-[0_2px_1px_rgb(0_0_0/0.25)]"
       >
-        <span data-tauri-drag-region title="Direct messages" className="flex items-center justify-center rounded-md bg-fg/10 font-semibold text-fg">
+        <span data-tauri-drag-region title="Direct messages" className="flex items-center justify-center rounded-md bg-fg/10 font-bold text-fg">
           Messages
         </span>
-        <span data-tauri-drag-region title="Friends are not supported yet" className="flex items-center justify-center rounded-md font-semibold text-secondary">
+        <span data-tauri-drag-region title="Friends are not supported yet" className="flex items-center justify-center rounded-md font-bold text-secondary">
           Friends
         </span>
       </div>
       <div className="flex shrink-0 gap-1.5 px-3 py-2.5">
         <span
           title="Newest conversations first"
-          className="flex min-h-[38px] flex-1 items-center gap-1.5 rounded-full border border-fg/6 bg-fg/3 px-3 text-[13px] font-semibold text-secondary [--icon-size:20px]"
+          className="flex min-h-[38px] flex-1 items-center gap-1.5 rounded-full border border-fg/6 bg-fg/3 px-3 text-[13px] font-bold text-secondary [--icon-size:20px]"
         >
           <Icon src={sortIcon} className="text-icon" />
           Newest

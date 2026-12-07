@@ -2,6 +2,7 @@ import { sessionStore } from "@/entities/session";
 import { ChatPage } from "@/pages/chat";
 import { LoginPage } from "@/pages/login";
 
+import "./fonts.css";
 import "./styles.css";
 
 /** Login until the session is online, then the chat. The chat page mounts

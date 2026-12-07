@@ -10,8 +10,11 @@ The layout follows the "Messages" view of the
 community file in Figma: server rail, direct messages, iMessage-style
 bubbles and a light/dark theme (☀/☾ button at the bottom of the rail).
 Accent color `#F5789A`; background `#2B2D31` (dark) and `#FFFFFF` (light).
-Text uses Open Sans when it is installed. The project logo
-(`src-tauri/icons/vc.png`) heads the login screen.
+The type leans anime/Japanese: M PLUS Rounded 1c, a rounded Japanese sans,
+for the interface, and Mochiy Pop One, chunky like the logo's letters, for
+the login title, which carries its Japanese greeting as furigana. Both are
+bundled (woff2, in `src/app/fonts.css`), so they work offline. The project
+logo (`src-tauri/icons/vc.png`) heads the login screen.
 
 ## Running
 

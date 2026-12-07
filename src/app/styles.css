@@ -18,7 +18,12 @@
   /* Phones are under 720px (`max-wide:`); the three columns start at 720px.
    * Same value as shared/lib/media.ts. */
   --breakpoint-wide: 720px;
-  --font-sans: "Open Sans", "Noto Sans", sans-serif;
+  /* Fonts (see fonts.css): a rounded Japanese sans for everything, and a
+   * chunky pop face for the few display moments (login title, empty chat).
+   * Weights: 500 text (a rounded face at 400 reads thin on the dark
+   * theme), 700 labels, names and titles, 800 unread names. */
+  --font-sans: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Noto Sans", sans-serif;
+  --font-display: "Mochiy Pop One", "M PLUS Rounded 1c", sans-serif;
 
   /* Motion: a quick ease-out for most things, a small overshoot for things
    * that appear (bubbles, dots, the logo). */
@@ -128,6 +133,7 @@
     background-color: var(--color-base);
     color: var(--color-fg);
     font-size: 14px;
+    font-weight: 500;
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
     user-select: none;
@@ -151,7 +157,7 @@
 
   input::placeholder {
     color: rgb(var(--text-rgb) / 0.5);
-    font-weight: 600;
+    font-weight: 500;
   }
 
   input[type="search"]::-webkit-search-cancel-button {

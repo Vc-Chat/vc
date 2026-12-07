@@ -22,7 +22,7 @@ export function ConversationRow({ jid, selected, unread, onSelect }: Props) {
       className={`my-0.5 flex w-full animate-row-in cursor-pointer items-center gap-3 rounded-full py-1 pr-3 pl-1 text-left transition duration-150 ease-smooth active:scale-98 ${tone[selected ? "selected" : unread ? "unread" : "idle"]}`}
     >
       <Avatar name={name} />
-      <span className={`flex-1 truncate ${unread ? "font-extrabold" : "font-semibold"}`}>{name}</span>
+      <span className={`flex-1 truncate ${unread ? "font-extrabold" : "font-bold"}`}>{name}</span>
       {unread && (
         <>
           <span className="size-2 shrink-0 animate-pop rounded-full bg-accent" aria-hidden />
