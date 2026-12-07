@@ -57,6 +57,7 @@ export function Rail() {
               <div className="px-2.5 py-2">
                 <p className="truncate font-bold">{name}</p>
                 <p className="truncate text-[13px] text-muted">@{me?.username}</p>
+                {me?.email && <p className="truncate text-[13px] text-muted">{me.email}</p>}
               </div>
               <button
                 type="button"
