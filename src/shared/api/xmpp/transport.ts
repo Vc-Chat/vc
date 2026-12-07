@@ -25,6 +25,8 @@ const NS = {
   client: "jabber:client",
   muc: "http://jabber.org/protocol/muc",
   mucUser: "http://jabber.org/protocol/muc#user",
+  /** Ours: "this conversation changed in vc-api", sent through its room. */
+  vc: "urn:vc:conversation",
   delay: "urn:xmpp:delay",
 };
 
@@ -41,6 +43,10 @@ export type TransportEvents = {
   roomError: { room: string; condition: string };
   /** Someone added us to a room and told us through it (XEP-0045 §7.8.2). */
   invited: { room: string };
+  /** A participant changed the conversation in vc-api (title, settings, people). */
+  changed: { room: string; mine: boolean };
+  /** We are out of the room: removed, kicked, banned, or the room is gone. */
+  removed: { room: string };
   /** The connection failed or ended; `reason` explains why, null when we
    * ended it ourselves (logout). */
   closed: { reason: string | null };
@@ -86,6 +92,12 @@ export const transport = {
    * the room itself (a mediated invitation, XEP-0045 §7.8.2). */
   invite(room: string, jid: string) {
     send(xml("message", { xmlns: NS.client, to: room }, xml("x", { xmlns: NS.mucUser }, xml("invite", { to: jid }))));
+  },
+
+  /** Tells the room's other participants the conversation changed in vc-api,
+   * so they fetch it again (a bodyless message: nothing shows in the chat). */
+  notifyChanged(room: string) {
+    send(xml("message", { xmlns: NS.client, to: room, type: "groupchat" }, xml("changed", { xmlns: NS.vc })));
   },
 
   /** Ends the session politely (RFC 7395 §3.6); a `closed` event with no reason follows. */
@@ -180,11 +192,16 @@ function receive(stanza: Element) {
 
   if (is(stanza, "presence", NS.client)) {
     if (type === "error") bus.emit("roomError", { room, condition: condition() });
+    else if (type === "unavailable" && removedUs(stanza)) bus.emit("removed", { room });
+    // Someone else lost their place (they left or were removed): the people changed.
+    else if (type === "unavailable" && outCode(stanza)) bus.emit("changed", { room, mine: false });
     return;
   }
   if (!is(stanza, "message", NS.client)) return;
   if (type === "error") return bus.emit("undelivered", { room, condition: condition() });
   if (stanza.getElementsByTagNameNS(NS.mucUser, "invite").length) return bus.emit("invited", { room });
+  if (type === "groupchat" && stanza.getElementsByTagNameNS(NS.vc, "changed").length)
+    return bus.emit("changed", { room, mine: from.resource === nick });
   // Messages without <body/> (the room subject, typing notifications...) are not shown.
   const body = child(stanza, "body");
   if (type !== "groupchat" || !body) return;
@@ -199,6 +216,20 @@ function receive(stanza: Element) {
     delayed: Boolean(stamp),
   });
 }
+
+/** An "unavailable" presence about us (status 110) that means we are out:
+ * affiliation taken away (321), kicked (307), banned (301), or the room
+ * destroyed (XEP-0045 §9.2, §10.9). */
+function removedUs(presence: Element) {
+  if (presence.getElementsByTagNameNS(NS.mucUser, "destroy").length) return true;
+  return statusCodes(presence).includes("110") && outCode(presence);
+}
+
+const statusCodes = (presence: Element) =>
+  [...presence.getElementsByTagNameNS(NS.mucUser, "status")].map((s) => s.getAttribute("code"));
+
+/** 321 affiliation taken away, 307 kicked, 301 banned. */
+const outCode = (presence: Element) => statusCodes(presence).some((code) => code === "321" || code === "307" || code === "301");
 
 /** Sends <open/> and returns the server's <stream:features>, which say what
  * to negotiate next. */

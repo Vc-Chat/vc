@@ -1,9 +1,11 @@
 export {
   addConversation,
   addOwnMessage,
+  applyConversation,
   closeConversation,
   conversationStore,
   openConversation,
+  removeConversation,
   type Conversation,
   type Message,
 } from "./model";
