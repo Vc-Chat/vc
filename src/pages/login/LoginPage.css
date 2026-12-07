@@ -1,0 +1,13 @@
+.login-page {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--bg);
+}
+
+.login-controls {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}

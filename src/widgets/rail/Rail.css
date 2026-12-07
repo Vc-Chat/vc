@@ -1,0 +1,58 @@
+.rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  width: 78px;
+  padding: 10px 0 14px 0;
+  background-color: var(--rail);
+}
+
+.rail .icon-button {
+  min-width: 40px;
+  min-height: 40px;
+  --icon-size: 24px;
+}
+
+/* Home (direct messages), the page on screen: accent on an accent tint, so it
+ * stands out on the light theme too, where every icon is accent. */
+.rail-home {
+  display: flex;
+  padding: 5px;
+  border-radius: 9999px;
+  background-color: rgb(var(--accent-rgb) / 0.15);
+  color: var(--accent);
+  --icon-size: 30px;
+}
+
+.rail-divider {
+  width: 40px;
+  height: 3px;
+  border-radius: 9999px;
+  background-color: var(--bg);
+}
+
+.rail-spacer {
+  flex: 1;
+}
+
+/* Our avatar in a dark ring, with an online dot cut out of the ring. */
+.profile {
+  position: relative;
+  display: flex;
+  padding: 8px;
+  border-radius: 9999px;
+  background-color: var(--sidebar);
+}
+
+.status-dot {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--sidebar);
+  border-radius: 9999px;
+  background-color: #3ba55c;
+}

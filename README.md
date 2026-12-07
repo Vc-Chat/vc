@@ -1,116 +1,77 @@
 # vc
 
-An implementation of the **XMPP** protocol (RFC 6120/6121) in Rust: server,
-client and the protocol primitives, plus the infrastructure to run them.
+A Discord-like desktop chat client for **XMPP**, built with
+[Tauri 2](https://v2.tauri.app) + React + TypeScript. It connects to an
+existing XMPP server over WebSocket (RFC 7395).
 
-| crate | what it is |
-|---|---|
-| [`xmpp-core`](crates/xmpp-core) | JIDs (RFC 7622), XML tree, incremental stream reader with XMPP's security restrictions, stream/stanza errors, SASL PLAIN |
-| [`xmpp-server`](crates/xmpp-server) | c2s server: mandatory STARTTLS → SASL PLAIN (Argon2id password hashes) → bind → `message`/`presence`/`iq` routing |
-| [`xmpp-client`](crates/xmpp-client) | client library + CLI for manual testing; works with any XMPP server |
-| [`vc-gui`](crates/vc-gui) | Discord-like desktop client in GTK 4, built on `xmpp-client` |
+The layout follows the "Messages" view of the
+[Discord Redesign](https://www.figma.com/design/PwWk4KQNnk1sdJD833rNSS/Discord-Redesign--Community-)
+community file in Figma: server rail, direct messages, iMessage-style
+bubbles and a light/dark theme (☀/☾ button at the bottom of the rail).
+Accent color `#F5789A`; background `#2B2D31` (dark) and `#FFFFFF` (light).
+Text uses Open Sans when it is installed.
 
-Every file starts with a comment explaining the part of the protocol it
-implements, with references to the RFC sections.
+## Running
 
-## Running locally
-
-```sh
-scripts/dev-cert.sh                          # self-signed certificate in ./certs
-echo 'secret-a' | cargo run -p xmpp-server -- adduser alice
-echo 'secret-b' | cargo run -p xmpp-server -- adduser bob
-cargo run -p xmpp-server                     # listens on 0.0.0.0:5222
-```
-
-In two other terminals:
+Install [Tauri's prerequisites](https://v2.tauri.app/start/prerequisites/)
+(Debian/Ubuntu: `sudo apt install libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev`), then:
 
 ```sh
-XMPP_CA=certs/cert.pem XMPP_PASSWORD=secret-b cargo run -p xmpp-client -- bob@localhost 127.0.0.1:5222
-XMPP_CA=certs/cert.pem XMPP_PASSWORD=secret-a cargo run -p xmpp-client -- alice@localhost 127.0.0.1:5222
+cp .env.example .env.local    # point VITE_XMPP_WS_URL to your server
+npm install
+npm run tauri dev
 ```
 
-In alice's terminal, type `bob@localhost hi bob`. Lines starting with `<` go
-raw to the server, for example
-`<iq type='get' id='1' to='localhost'><ping xmlns='urn:xmpp:ping'/></iq>`.
+`VITE_XMPP_WS_URL` is the server's XMPP WebSocket endpoint (Prosody:
+`/xmpp-websocket` with `mod_websocket`; ejabberd: `/ws`). Without it, the app
+uses `wss://<JID domain>/xmpp-websocket`. The password only goes over `wss://`,
+except to `localhost`.
 
-Regular XMPP clients (Gajim, Conversations, Dino...) can connect too, as long
-as they trust the certificate.
-
-## Desktop client (vc-gui)
-
-A GTK 4 desktop client, written entirely in Rust, with a layout based on the
-"Messages" view of the [Discord Redesign](https://www.figma.com/design/PwWk4KQNnk1sdJD833rNSS/Discord-Redesign--Community-)
-community file in Figma: server rail, direct messages, iMessage-style chat
-bubbles and a light/dark theme (☀/☾ button at the bottom of the rail). Accent
-color `#F5789A`; background `#2B2D31` (dark) and `#FFFFFF` (light). Icons come
-from the Figma file (`crates/vc-gui/icons`); text uses Open Sans, like the
-design, when it is installed (Debian/Ubuntu: `apt install fonts-open-sans`).
+On the login screen, use for example `alice@localhost`. To open a
+conversation, type the contact's JID in the sidebar search (🔍 or +) and press
+Enter.
 
 ```sh
-brew install gtk4                 # macOS   (Debian/Ubuntu: apt install libgtk-4-dev)
-XMPP_CA=certs/cert.pem cargo run -p vc-gui
+npm test               # unit tests (Node's test runner)
+npm run tauri build    # installable bundle
 ```
 
-The client connects to the JID's domain on port 5222; `XMPP_CA` makes it
-trust the development certificate, as in the CLI. On the login screen, use for
-example `alice@localhost`. To open a conversation, type the contact's JID in
-the sidebar search field and press Enter.
+## Architecture
 
-## Running with Docker
+Event-driven, organized with [Feature-Sliced Design](https://feature-sliced.design).
+A layer only imports from the layers below it; each slice exposes its public
+API in `index.ts`.
 
-```sh
-scripts/dev-cert.sh
-echo 'secret-a' | docker compose run --rm -T xmpp adduser alice
-docker compose up --build -d
+```
+src/
+├── app/        App shell: login ↔ chat, global styles and theme palette
+├── pages/      login, chat
+├── widgets/    rail, sidebar, chat-panel
+├── features/   auth, send-message, start-conversation, toggle-theme
+├── entities/   session, conversation (state + their UI)
+└── shared/
+    ├── api/xmpp/   real-time transport: the only module that speaks XMPP
+    ├── lib/        event bus, store, JIDs
+    ├── ui/         icons, buttons, avatar, window controls
+    └── assets/     icons from the Figma file
+src-tauri/      Tauri shell (window, permissions)
 ```
 
-Accounts live in the `xmpp-data` volume; the certificate is mounted from
-`./certs`.
+The transport (`shared/api/xmpp`) owns the WebSocket and turns stanzas into
+typed events (`connected`, `message`, `undelivered`, `closed`). Entities
+subscribe to them and update their stores; features send through the
+transport. Nothing else sees XML or the socket. WebRTC (calls) would be a
+second transport next to it.
 
-## Configuration
+The window has no title bar (`decorations: false`): the tab bar, the chat
+header and the login page move it (`data-tauri-drag-region`) and carry the
+window controls.
 
-`xmpp-server` environment variables:
+## Not yet
 
-| variable | default | |
-|---|---|---|
-| `XMPP_DOMAIN` | `localhost` | served domain (what comes after the `@`) |
-| `XMPP_LISTEN` | `0.0.0.0:5222` | c2s address |
-| `XMPP_TLS_CERT` / `XMPP_TLS_KEY` | `certs/cert.pem` / `certs/key.pem` | the domain's PEM certificate and key |
-| `XMPP_USERS` | `users.txt` | accounts, one per line: `user:argon2-hash` |
-
-## Production
-
-1. **Certificate** from a CA for the XMPP domain (e.g. Let's Encrypt for
-   `chat.example.com`); point `XMPP_TLS_CERT`/`XMPP_TLS_KEY` to it.
-2. **DNS**: clients discover the server through the SRV record (RFC 6120
-   §3.2). If the server runs on the domain's own host, an `A`/`AAAA` record
-   is enough.
-   ```
-   _xmpp-client._tcp.example.com. 3600 IN SRV 5 0 5222 chat.example.com.
-   ```
-3. **Firewall**: open TCP 5222.
-
-## Tests
-
-```sh
-cargo test     # unit tests + end-to-end (real server, 2 clients, TLS)
-```
-
-CI (`.github/workflows/ci.yml`) runs fmt, clippy, the tests and the image build.
-
-## Protocol coverage
-
-Implemented: XML stream with restricted XML and a 256 KiB per-stanza limit,
-mandatory STARTTLS, SASL PLAIN, resource binding, `from` stamping, routing
-to full/bare JIDs with priority, stanza and stream errors, presence among
-the same account's connections, ping (XEP-0199), disco#info (XEP-0030),
-empty roster.
-
-Not yet (marked with `ponytail:` in the code, where it would go):
-
-- persistent roster and subscription states (RFC 6121 §2-3) — presence does
-  not reach contacts yet;
-- offline messages (XEP-0160) and history (XEP-0313) — they need a database;
-- federation with other servers (s2s);
-- SCRAM-SHA-256, direct TLS on port 5223 (XEP-0368), DNS SRV in the client;
-- full PRECIS normalization of JIDs.
+Icons without a feature stay in place, so the layout matches the design, and
+their tooltips say so: calls, video, notification settings, pins, message
+search, profile panel, servers (group chat, XEP-0045), friends (roster),
+attachments. Presence, message history (XEP-0313) and SCRAM authentication
+are not implemented either; deliberate shortcuts are marked `ponytail:` in the
+code.

@@ -5,19 +5,19 @@ on:
   pull_request:
 
 jobs:
-  rust:
+  app:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      # GTK 4 development files, needed to build the vc-gui crate.
-      - run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev
-      - run: cargo fmt --check
-      - run: cargo clippy --all-targets --locked -- -D warnings
-      # Includes the end-to-end test (server + 2 clients over real TLS).
-      - run: cargo test --locked
-
-  docker:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - run: docker build -t xmpp-server .
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      # Type check + bundle; the Rust side embeds dist/.
+      - run: npm run build
+      # Tauri's Linux prerequisites (https://v2.tauri.app/start/prerequisites/#linux).
+      - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+      - run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
+      - run: cargo clippy --manifest-path src-tauri/Cargo.toml --locked -- -D warnings

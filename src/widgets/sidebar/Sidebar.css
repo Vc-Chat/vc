@@ -1,0 +1,68 @@
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 263px;
+  background-color: var(--sidebar);
+}
+
+.sidebar[hidden] {
+  display: none;
+}
+
+.tabs {
+  position: relative; /* its shadow falls over the tools below */
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  height: 46px;
+  padding: 6px 11px;
+  background-color: var(--bg);
+  box-shadow: 0 2px 1px rgb(0 0 0 / 0.25);
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  color: rgb(var(--text-rgb) / 0.6);
+  font-weight: 600;
+}
+
+.tab.active {
+  color: var(--text);
+  background-color: rgb(var(--text-rgb) / 0.1);
+}
+
+.sidebar-tools {
+  display: flex;
+  gap: 6px;
+  padding: 10px 11px 8px 11px;
+}
+
+.pill {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid rgb(var(--text-rgb) / 0.06);
+  border-radius: 9999px;
+  background-color: rgb(var(--text-rgb) / 0.03);
+  color: rgb(var(--text-rgb) / 0.6);
+  font-size: 13px;
+  font-weight: 600;
+  --icon-size: 20px;
+}
+
+.pill .icon {
+  color: var(--icon);
+}
+
+.conversations {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 11px;
+}

@@ -1,0 +1,63 @@
+.chat-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Same color as the rail, as in the Figma redesign. */
+.chat-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  height: 46px;
+  padding: 0 8px 0 14px;
+  background-color: var(--rail);
+}
+
+.chat-header .icon-button {
+  min-width: 30px;
+  min-height: 30px;
+  --icon-size: 20px;
+}
+
+.chat-header .window-controls .icon-button {
+  min-width: 24px;
+  min-height: 24px;
+  --icon-size: 16px;
+}
+
+.peer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.peer .avatar {
+  width: 24px;
+  height: 24px;
+  font-size: 11px;
+}
+
+.chat-title {
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  flex: 1;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 24px;
+  color: rgb(var(--text-rgb) / 0.6);
+  font-weight: 600;
+  text-align: center;
+}
