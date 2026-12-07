@@ -1,5 +1,3 @@
-export { ApiError, claims, getAccessToken } from "./http.ts";
-export { authApi, conversationsApi, usersApi, type Conversation, type PublicUser } from "./vc/index.ts";
 export {
   communitiesApi,
   PERMISSIONS,
@@ -13,3 +11,5 @@ export {
   type Permission,
   type Role,
 } from "./vc/community.ts";
+export { ApiError, claims, getAccessToken } from "./http.ts";
+export { authApi, conversationsApi, usersApi, type Conversation, type PublicUser } from "./vc/index.ts";
