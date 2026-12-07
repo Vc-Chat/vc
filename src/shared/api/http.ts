@@ -27,7 +27,7 @@ export type Tokens = { access_token: string; token_type: string; expires_in: num
 
 /** What the app reads from the access token: the account id, and the XMPP
  * address the token is also the password of. */
-export type Claims = { sub: string; jid: string; exp: number };
+export type Claims = { sub: string; jid: string; exp: number; iss: string; sid: string };
 
 let accessToken: string | null = null;
 let refreshing: Promise<Tokens> | null = null;
@@ -64,6 +64,9 @@ const jsonInit = (method: string, headers: Record<string, string>, body: unknown
   body === undefined
     ? { method, headers }
     : { method, headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify(body) };
+
+/** A public GET (no token), e.g. the signing keys. */
+export const getPublic = <T>(path: string) => send<T>(path, { method: "GET" });
 
 /** POST to /auth/*: carries the refresh cookie, and the X-Requested-With
  * header refresh and logout require against CSRF. */
