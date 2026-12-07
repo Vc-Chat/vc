@@ -21,6 +21,9 @@ export type Conversation = {
   name: string;
   /** Account ids of the other participants. */
   others: string[];
+  /** The conversation as vc-api last described it: participants with their
+   * roles, settings, title and description. */
+  meta: ApiConversation;
   messages: Message[];
   unread: boolean;
 };
@@ -52,26 +55,42 @@ function update(state: State, jid: string, change: (c: Conversation) => Conversa
   return conversation ? { ...state, byJid: { ...state.byJid, [jid]: change(conversation) } } : state;
 }
 
-/** Adds a conversation from vc-api (on top of the list, unless it is there
- * already), enters its room and looks up the names it needs. */
-export function addConversation(dto: ApiConversation) {
+/** Takes in vc-api's view of a conversation: adds it on top of the list the
+ * first time, keeps its messages after that, and names it by its title or
+ * else by the other participants' names. Returns its room JID. */
+export function applyConversation(dto: ApiConversation) {
   const jid = dto.jid.toLowerCase();
   const me = claims()?.sub;
   const others = dto.participants.map((p) => p.userId).filter((id) => id !== me);
   conversationStore.set((s) => {
     const known = s.byJid[jid] as Conversation | undefined;
-    const conversation = { jid, id: dto.id, others, name: dto.title || "…", messages: known?.messages ?? [], unread: known?.unread ?? false };
+    const name = dto.title || (known && !known.meta.title ? known.name : "…");
+    const conversation = { jid, id: dto.id, others, meta: dto, name, messages: known?.messages ?? [], unread: known?.unread ?? false };
     return { ...s, order: known ? s.order : [jid, ...s.order], byJid: { ...s.byJid, [jid]: conversation } };
   });
-  transport.joinRoom(jid);
   if (!dto.title) {
     Promise.all(others.map((id) => usersApi.get(id)))
       .then((users) => {
         const name = users.map((u) => u.name).join(", ") || "Just you";
-        conversationStore.set((s) => update(s, jid, (c) => ({ ...c, name })));
+        conversationStore.set((s) => update(s, jid, (c) => (c.meta.title ? c : { ...c, name })));
       })
       .catch(() => conversationStore.set((s) => update(s, jid, (c) => ({ ...c, name: "Conversation" }))));
   }
+  return jid;
+}
+
+/** A conversation to join: taken in, then its room entered. */
+export function addConversation(dto: ApiConversation) {
+  transport.joinRoom(applyConversation(dto));
+}
+
+/** Drops a conversation we are no longer in. */
+export function removeConversation(jid: string) {
+  conversationStore.set((s) => {
+    if (!s.byJid[jid]) return s;
+    const { [jid]: _gone, ...byJid } = s.byJid;
+    return { ...s, byJid, order: s.order.filter((j) => j !== jid), current: s.current === jid ? null : s.current };
+  });
 }
 
 /** Puts the conversation on screen. */
@@ -115,6 +134,17 @@ transport.on("invited", ({ room }) => {
   if (conversationStore.get().byJid[room]) return;
   conversationsApi.get(room.split("@")[0]).then(addConversation, () => {}); // not ours (anymore): ignore it
 });
+
+// Someone changed it in vc-api: its title, settings or people. A 404 means
+// we were taken out of it.
+transport.on("changed", ({ room, mine }) => {
+  const conversation = conversationStore.get().byJid[room];
+  if (!conversation || mine) return;
+  conversationsApi.get(conversation.id).then(applyConversation, () => removeConversation(room));
+});
+
+// Removed, kicked, or the room is gone: the conversation leaves the list.
+transport.on("removed", ({ room }) => removeConversation(room));
 
 transport.on("undelivered", ({ room, condition }) => {
   const note = message("system", `Message not delivered (${condition}).`);

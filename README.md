@@ -56,6 +56,19 @@ out.
   `POST /conversations` creates the room, and an XMPP invitation through the
   room tells their app at once.
 
+- **Conversation details** (the panel button at the right of the chat
+  header): owners rename it and describe it (`PUT /conversations/{id}/metadata`),
+  turn history and member editing on or off (`PUT …/settings`), add people by
+  username, make them owners or members (`PUT …/participants/{userId}`) and
+  remove them (`DELETE …/participants/{userId}`); anyone can leave. Members
+  edit the title and description when the owner allows it. vc-api's refusals
+  (only owner leaving, …) show as they come.
+- **Keeping everyone in sync**: ejabberd doesn't know a conversation changed
+  in vc-api, so whoever changes it sends `<changed xmlns="urn:vc:conversation"/>`
+  through the room (no body, nothing shows in the chat) and the others fetch
+  it again. Someone removed learns it from ejabberd itself, which takes them
+  out of the room.
+
 All the calls live in `src/shared/api` (`http.ts`: tokens, refresh, errors;
 `vc/`: one typed function per route).
 
@@ -110,7 +123,5 @@ Icons without a feature stay in place, so the layout matches the design, and
 their tooltips say so: calls, video, notification settings, pins, message
 search, profile panel, servers (group chat, XEP-0045), friends (roster),
 attachments. Communities (vc-api has them) have no screen yet. Presence,
-paging through older history (XEP-0313) and editing conversations (title,
-participants: the calls exist in `src/shared/api/vc`) are not implemented
-either; deliberate shortcuts are marked `ponytail:` in the
+and paging through older history (XEP-0313) are not implemented either; deliberate shortcuts are marked `ponytail:` in the
 code.

@@ -1,4 +1,7 @@
+import { useState } from "react";
+
 import { conversationStore, MessageList } from "@/entities/conversation";
+import { ConversationDetails } from "@/features/manage-conversation";
 import { Composer } from "@/features/send-message";
 import backIcon from "@/shared/assets/icons/back.svg";
 import callIcon from "@/shared/assets/icons/call.svg";
@@ -35,6 +38,7 @@ type Props = {
  * conversation on screen, and the composer. */
 export function ChatPanel({ back, onToggleSidebar, inert, className = "" }: Props) {
   const conversation = conversationStore.use((s) => (s.current ? s.byJid[s.current] : null));
+  const [details, setDetails] = useState(false);
   return (
     <main inert={inert} className={`flex min-w-0 flex-1 flex-col bg-base ${className}`}>
       <header
@@ -57,18 +61,33 @@ export function ChatPanel({ back, onToggleSidebar, inert, className = "" }: Prop
           {ACTIONS.map(([icon, title]) => (
             <IconButton key={icon} icon={icon} title={title} className={headerButton} />
           ))}
-          <IconButton icon={sidebarIcon} title="The profile panel is not supported yet" className={`${headerButton} [&>span]:-scale-x-100`} />
+          <IconButton
+            icon={sidebarIcon}
+            title="Conversation details"
+            aria-pressed={details}
+            disabled={!conversation}
+            onClick={() => setDetails(!details)}
+            className={`${headerButton} [&>span]:-scale-x-100 ${details ? "bg-fg/8" : ""}`}
+          />
         </span>
         <WindowControls className="ml-1" />
       </header>
-      {conversation ? (
-        <MessageList key={conversation.jid} messages={conversation.messages} group={conversation.others.length > 1} />
-      ) : (
-        <p className="flex flex-1 animate-fade-up items-center justify-center px-6 text-center font-display text-base text-secondary">
-          Pick a conversation or start a new one with the + button.
-        </p>
-      )}
-      <Composer />
+      {/* Messages and composer, with the details panel beside them (over them on phones). */}
+      <div className="relative flex min-h-0 flex-1">
+        <div className="flex min-w-0 flex-1 flex-col">
+          {conversation ? (
+            <MessageList key={conversation.jid} messages={conversation.messages} group={conversation.others.length > 1} />
+          ) : (
+            <p className="flex flex-1 animate-fade-up items-center justify-center px-6 text-center font-display text-base text-secondary">
+              Pick a conversation or start a new one with the + button.
+            </p>
+          )}
+          <Composer />
+        </div>
+        {conversation && details && (
+          <ConversationDetails key={conversation.jid} conversation={conversation} onClose={() => setDetails(false)} />
+        )}
+      </div>
     </main>
   );
 }

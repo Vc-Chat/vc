@@ -69,6 +69,30 @@ export function Avatar({ name, small = false }: { name: string; small?: boolean 
   );
 }
 
+/** On/off switch (a button with role="switch"); `label` names it for screen readers. */
+export function Switch({ checked, onChange, label, disabled = false }: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  label: string;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className={`relative h-6 w-10 shrink-0 cursor-pointer rounded-full transition-colors duration-200 disabled:cursor-default disabled:opacity-50 ${checked ? "bg-accent" : "bg-fg/20"}`}
+    >
+      <span
+        className={`absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow transition-transform duration-300 ease-spring ${checked ? "translate-x-4" : ""}`}
+      />
+    </button>
+  );
+}
+
 /** Desktop app only: phones have no windows to minimize or close, and in a
  * browser tab the buttons could do nothing. */
 const desktopApp = isTauri() && !/android|iphone|ipad/i.test(navigator.userAgent);

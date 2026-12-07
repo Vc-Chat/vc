@@ -35,6 +35,7 @@
   --animate-pop: pop 400ms var(--ease-spring) backwards;
   --animate-row-in: row-in 300ms var(--ease-smooth);
   --animate-bubble-in: bubble-in 350ms var(--ease-spring);
+  --animate-slide-in: slide-in 300ms var(--ease-smooth);
 
   @keyframes page-in {
     from {
@@ -58,6 +59,12 @@
     from {
       opacity: 0;
       transform: translateX(-12px);
+    }
+  }
+  @keyframes slide-in {
+    from {
+      opacity: 0;
+      transform: translateX(24px);
     }
   }
   @keyframes bubble-in {
