@@ -39,6 +39,21 @@ email. To talk to someone, find them by username in the sidebar search (🔍 or
 +) and press Enter. The account menu (your avatar, bottom of the rail) logs
 out.
 
+### Desktop
+
+```sh
+npm run tauri build    # installer for the current OS
+```
+
+It lands in `src-tauri/target/release/bundle/`: `.app` and `.dmg` on macOS,
+`.msi` and `.exe` on Windows, `.deb`, `.rpm` and `.AppImage` on Linux. Tauri
+doesn't cross-compile, so each OS builds its own. The build bakes in the
+addresses from `.env.local`. The packaged app calls vc-api from Rust, with
+the webview's origin (`tauri://localhost` on macOS/Linux,
+`http://tauri.localhost` on Windows and Android), so vc-api's
+`APP_CORS_ALLOWED_ORIGINS` has to list it. Otherwise login answers
+`403 Forbidden`.
+
 ### Android
 
 The same app builds for Android (Tauri 2 mobile; the Gradle project is in
